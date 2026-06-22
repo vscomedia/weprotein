@@ -1,0 +1,764 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>We Protein · Dashboard Performance</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,300;0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<style>
+:root {
+  --bg: #f4f4f2;
+  --bg2: #ffffff;
+  --bg3: #ebebea;
+  --bg4: #e4e4e2;
+  --border: rgba(0,0,0,0.08);
+  --border2: rgba(0,0,0,0.05);
+  --text: #1a1a1a;
+  --text2: #666670;
+  --text3: #9999a2;
+  --accent: #e05a4e;
+  --accent2: rgba(224,90,78,0.10);
+  --accent3: rgba(224,90,78,0.05);
+  --up: #0f6e56;
+  --up-bg: rgba(15,110,86,0.07);
+  --dn: #993c1d;
+  --dn-bg: rgba(153,60,29,0.07);
+  --radius: 14px;
+  --radius-sm: 8px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0 }
+html { background: var(--bg) }
+body {
+  font-family: 'Inter', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 2rem;
+  min-height: 100vh;
+}
+.dash { max-width: 1140px; margin: 0 auto }
+
+/* ── HEADER ── */
+.header {
+  background: #1a1a1a;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 2rem 2.25rem 1.75rem;
+  margin-bottom: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.header::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 240px; height: 240px;
+  background: radial-gradient(circle, rgba(224,90,78,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+.header-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 1.5rem }
+.header-logo {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: var(--accent2); border: 1px solid rgba(224,90,78,0.25);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 14px; font-weight: 600; color: var(--accent); flex-shrink: 0;
+  letter-spacing: .04em;
+}
+.header-title { font-size: 20px; font-weight: 600; color: var(--text); letter-spacing: -.02em }
+.header-subtitle { font-size: 12px; color: var(--text2); margin-top: 3px }
+.header-badge {
+  background: var(--bg4); border: 1px solid var(--border);
+  border-radius: 8px; padding: 5px 12px;
+  font-size: 12px; color: var(--text2); white-space: nowrap;
+}
+.header-period-sub { font-size: 11px; color: var(--text3); margin-top: 4px; text-align: right }
+.section-label {
+  font-size: 10px; color: var(--text3); font-weight: 600;
+  letter-spacing: .1em; text-transform: uppercase; margin-bottom: .875rem;
+}
+.header-stats { display: grid; grid-template-columns: repeat(4,1fr); gap: 10px }
+.h-stat {
+  background: var(--bg3); border-radius: var(--radius-sm);
+  padding: .875rem 1rem; border: 1px solid var(--border2);
+}
+.h-stat-label { font-size: 10px; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em }
+.h-stat-value { font-size: 22px; font-weight: 600; color: var(--text); letter-spacing: -.03em }
+.h-stat-delta { font-size: 11px; margin-top: 3px; font-weight: 500 }
+.delta-up { color: var(--up) }
+.delta-dn { color: var(--dn) }
+
+/* ── SECTION ── */
+.section { margin-bottom: 1.5rem }
+.section-title {
+  font-size: 11px; font-weight: 600; color: var(--text3);
+  margin-bottom: .875rem; padding-bottom: .625rem;
+  border-bottom: 1px solid var(--border2);
+  text-transform: uppercase; letter-spacing: .08em;
+}
+
+/* ── GRIDS ── */
+.g4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 8px; margin-bottom: 1rem }
+.g3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; margin-bottom: 1rem }
+.g2 { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 1rem }
+.g5 { display: grid; grid-template-columns: repeat(5,1fr); gap: 8px; margin-bottom: 1rem }
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem }
+
+/* ── METRIC CARD ── */
+.mc {
+  background: var(--bg2); border-radius: var(--radius-sm);
+  padding: .875rem 1rem; border: 1px solid var(--border2);
+  transition: border-color .2s;
+}
+.mc:hover { border-color: var(--border) }
+.mc-label { font-size: 10px; color: var(--text3); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .06em }
+.mc-value { font-size: 20px; font-weight: 600; color: var(--text); letter-spacing: -.02em }
+.mc-delta { font-size: 11px; margin-top: 4px; font-weight: 500 }
+.mc-prev { font-size: 10px; color: var(--text3); margin-top: 2px }
+.up { color: var(--up) }
+.dn { color: var(--dn) }
+
+/* ── CARD ── */
+.card {
+  background: var(--bg2); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 1.125rem 1.375rem;
+}
+
+/* ── TABLE ── */
+table { width: 100%; border-collapse: collapse; font-size: 12px }
+th {
+  text-align: left; padding: 6px 10px;
+  color: var(--text3); font-weight: 600; font-size: 10px;
+  text-transform: uppercase; letter-spacing: .06em;
+  border-bottom: 1px solid var(--border2);
+  white-space: nowrap;
+}
+td {
+  padding: 8px 10px; border-bottom: 1px solid var(--border2);
+  color: var(--text); vertical-align: middle;
+}
+tr:last-child td { border-bottom: none }
+tr:hover td { background: rgba(0,0,0,0.02) }
+.tag {
+  display: inline-block; background: var(--bg4);
+  border: 1px solid var(--border); border-radius: 5px;
+  padding: 2px 8px; font-size: 10px; color: var(--text2);
+  font-weight: 500; letter-spacing: .02em;
+}
+
+/* ── CITY / ACTION ROWS ── */
+.city-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 7px 0; border-bottom: 1px solid var(--border2); font-size: 13px;
+  color: var(--text2);
+}
+.city-row:last-child { border-bottom: none }
+.city-val { font-weight: 600; color: var(--text); font-size: 13px }
+.action-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 0; border-bottom: 1px solid var(--border2); font-size: 12px;
+  color: var(--text2);
+}
+.action-row:last-child { border-bottom: none }
+.action-row span:last-child { font-weight: 600; color: var(--text) }
+
+/* ── SUB LABEL ── */
+.sub-label {
+  font-size: 10px; color: var(--text3); margin-bottom: .75rem;
+  font-weight: 600; text-transform: uppercase; letter-spacing: .08em;
+}
+
+/* ── HBAR ── */
+.bar-h-track { height: 5px; background: var(--bg4); border-radius: 3px; flex: 1; margin: 0 10px }
+.bar-h-fill { height: 5px; border-radius: 3px; background: var(--accent) }
+.hbar-row { display: flex; align-items: center; padding: 5px 0; font-size: 12px; gap: 4px }
+.hbar-label { min-width: 92px; color: var(--text2) }
+.hbar-val { min-width: 36px; text-align: right; font-weight: 600; color: var(--accent); font-size: 12px }
+
+/* ── PMT ── */
+.pmt-row {
+  display: flex; align-items: center; padding: 7px 0;
+  border-bottom: 1px solid var(--border2); font-size: 12px; gap: 10px;
+}
+.pmt-row:last-child { border-bottom: none }
+.pmt-label { min-width: 115px; color: var(--text2) }
+.pmt-bar-track { height: 6px; background: var(--bg4); border-radius: 3px; flex: 1 }
+.pmt-bar-fill { height: 6px; border-radius: 3px; background: var(--accent) }
+.pmt-val { min-width: 80px; text-align: right; font-weight: 600; color: var(--text2); font-size: 11px }
+
+/* ── CLIENTE CARD ── */
+.cliente-card {
+  background: var(--bg2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); padding: 1rem; text-align: center;
+  transition: border-color .2s;
+}
+.cliente-card:hover { border-color: var(--border) }
+.cliente-num { font-size: 26px; font-weight: 600; color: var(--text); letter-spacing: -.03em }
+.cliente-delta { font-size: 11px; margin: 3px 0; font-weight: 600 }
+.cliente-label { font-size: 11px; font-weight: 600; color: var(--text); margin-top: 4px }
+.cliente-desc { font-size: 10px; color: var(--text3); margin-top: 3px; line-height: 1.4 }
+.rank-num { font-size: 11px; color: var(--text3); font-weight: 600; min-width: 22px }
+.conv-pct { font-size: 10px; color: var(--text3) }
+
+/* ── DIVIDER ── */
+.divider {
+  border: none; border-top: 1px solid var(--border);
+  margin: 2.5rem 0 1.75rem; position: relative;
+}
+.divider-label {
+  position: absolute; top: -10px; left: 0;
+  background: #f4f4f2; padding-right: 14px;
+  font-size: 10px; font-weight: 700; color: var(--text3);
+  letter-spacing: .1em; text-transform: uppercase;
+}
+
+/* ── UNIT BADGE ── */
+.unit-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--accent2); border: 1px solid rgba(224,90,78,0.2);
+  border-radius: 6px; padding: 3px 10px;
+  font-size: 11px; font-weight: 600; color: var(--accent);
+  margin-bottom: 1rem; letter-spacing: .02em;
+}
+.unit-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent) }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 768px) {
+  body { padding: 1rem }
+  .header { padding: 1.25rem 1.125rem 1.25rem; border-radius: 14px }
+  .header::before { display: none }
+  .header-top { flex-direction: column; gap: .875rem; margin-bottom: 1.125rem }
+  .header-stats { grid-template-columns: 1fr 1fr }
+  .h-stat-value { font-size: 18px }
+  .g4 { grid-template-columns: 1fr 1fr }
+  .g3 { grid-template-columns: 1fr 1fr }
+  .g2 { grid-template-columns: 1fr 1fr }
+  .g5 { grid-template-columns: 1fr 1fr }
+  .two-col { grid-template-columns: 1fr }
+  .mc-value { font-size: 17px }
+  .card { padding: .875rem 1rem; overflow-x: auto }
+  table { min-width: 560px }
+  .hbar-label { min-width: 80px; font-size: 11px }
+  .pmt-label { min-width: 100px }
+  .cliente-num { font-size: 22px }
+  .cliente-card { padding: .75rem .625rem }
+  .divider-label { font-size: 9px }
+  .unit-badge { font-size: 10px }
+}
+@media (max-width: 480px) {
+  body { padding: .75rem }
+  .header { padding: 1rem; border-radius: 12px }
+  .header-stats { grid-template-columns: 1fr 1fr; gap: 8px }
+  .h-stat { padding: .625rem .75rem }
+  .h-stat-value { font-size: 16px }
+  .h-stat-label { font-size: 9px }
+  .g4 { grid-template-columns: 1fr 1fr; gap: 6px }
+  .g5 { grid-template-columns: 1fr 1fr; gap: 6px }
+  .g3 { grid-template-columns: 1fr 1fr; gap: 6px }
+  .g2 { grid-template-columns: 1fr 1fr; gap: 6px }
+  .mc { padding: .75rem .75rem }
+  .mc-value { font-size: 15px }
+  .mc-label { font-size: 9px }
+  .mc-prev { display: none }
+  .section-title { font-size: 9px }
+  .sub-label { font-size: 9px }
+  .cliente-num { font-size: 20px }
+  .cliente-desc { display: none }
+}
+</style>
+</head>
+<body>
+<div class="dash">
+
+<!-- ══ HEADER ══ -->
+<div class="header">
+  <div class="header-top">
+    <div style="display:flex;align-items:center;gap:12px">
+      <div class="header-logo">WP</div>
+      <div>
+        <div class="header-title">We Protein</div>
+        <div class="header-subtitle">Dashboard · Performance · @weproteinoficial</div>
+      </div>
+    </div>
+    <div>
+      <div class="header-badge">24/05/2026 – 22/06/2026</div>
+      <div class="header-period-sub">vs. 24/04/2026 – 23/05/2026</div>
+    </div>
+  </div>
+  <div class="section-label">Visão geral · Instagram + Meta Ads + iFood Delivery</div>
+  <div class="header-stats" style="grid-template-columns:repeat(2,1fr);margin-bottom:.75rem">
+    <div class="h-stat"><div class="h-stat-label">Seguidores IG</div><div class="h-stat-value">28.857</div><div class="h-stat-delta delta-up">+7,13%</div></div>
+    <div class="h-stat"><div class="h-stat-label">Alcance total (org+pago)</div><div class="h-stat-value">239.522</div><div class="h-stat-delta delta-dn">−48,04%</div></div>
+  </div>
+  <div style="font-size:10px;color:#55555f;font-weight:600;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.625rem">iFood Delivery · Consolidado · 3 unidades</div>
+  <div class="header-stats" style="grid-template-columns:repeat(4,1fr)">
+    <div class="h-stat"><div class="h-stat-label">Vendas totais · 3 lojas</div><div class="h-stat-value">3.381</div><div class="h-stat-delta" style="color:#888896;font-size:11px">Itaim + Paulista + Morumbi</div></div>
+    <div class="h-stat"><div class="h-stat-label">Receita total · 3 lojas</div><div class="h-stat-value">R$ 171.606</div><div class="h-stat-delta" style="color:#888896;font-size:11px">Itaim + Paulista + Morumbi</div></div>
+    <div class="h-stat"><div class="h-stat-label">Ticket médio consolidado</div><div class="h-stat-value">R$ 50,76</div><div class="h-stat-delta" style="color:#888896;font-size:11px">média ponderada</div></div>
+    <div class="h-stat"><div class="h-stat-label">Novos clientes · total</div><div class="h-stat-value">1.065</div><div class="h-stat-delta" style="color:#888896;font-size:11px">519 + 395 + 151</div></div>
+  </div>
+</div>
+
+<!-- ══ INSTAGRAM ══ -->
+<div class="section">
+  <div class="section-title">Instagram · @weproteinoficial · orgânico + pago</div>
+  <div class="g4">
+    <div class="mc"><div class="mc-label">Seguidores</div><div class="mc-value">28.857</div><div class="mc-delta up">+7,13%</div><div class="mc-prev">anterior 26.937</div></div>
+    <div class="mc"><div class="mc-label">Variação de seguidores</div><div class="mc-value">1.920</div><div class="mc-delta dn">−20,56%</div><div class="mc-prev">anterior 2.417</div></div>
+    <div class="mc"><div class="mc-label">Visualizações totais</div><div class="mc-value">737.930</div><div class="mc-delta dn">−51,36%</div><div class="mc-prev">anterior 1.517.067</div></div>
+    <div class="mc"><div class="mc-label">Alcance total (org+pago)</div><div class="mc-value">239.522</div><div class="mc-delta dn">−48,04%</div><div class="mc-prev">anterior 460.972</div></div>
+    <div class="mc"><div class="mc-label">Alcance pago</div><div class="mc-value">181.926</div><div class="mc-delta dn">−11,6%</div><div class="mc-prev">anterior 205.800</div></div>
+    <div class="mc"><div class="mc-label">Alcance orgânico</div><div class="mc-value">57.596</div><div class="mc-delta dn">−77,43%</div><div class="mc-prev">anterior 255.172</div></div>
+    <div class="mc"><div class="mc-label">Visitas ao perfil</div><div class="mc-value">25.546</div><div class="mc-delta dn">−32,75%</div><div class="mc-prev">anterior 37.985</div></div>
+    <div class="mc"><div class="mc-label">Interações totais</div><div class="mc-value">9.762</div><div class="mc-delta dn">−56,1%</div><div class="mc-prev">anterior 22.236</div></div>
+  </div>
+</div>
+
+<!-- ══ CIDADES + FEED/REELS ══ -->
+<div class="two-col" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="sub-label">Seguidores por cidade · top localidades</div>
+    <div class="city-row"><span>São Paulo, SP</span><span class="city-val">13.473</span></div>
+    <div class="city-row"><span>Guarulhos, SP</span><span class="city-val">741</span></div>
+    <div class="city-row"><span>Santo André, SP</span><span class="city-val">679</span></div>
+    <div class="city-row"><span>São Bernardo do Campo, SP</span><span class="city-val">628</span></div>
+    <div class="city-row"><span>Osasco, SP</span><span class="city-val">498</span></div>
+    <div class="city-row"><span>Rio de Janeiro, RJ</span><span class="city-val">481</span></div>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="sub-label">Feed · orgânico · 38 posts · +15,15%</div>
+      <div class="g2" style="margin-top:.5rem">
+        <div class="mc"><div class="mc-label">Alcance</div><div class="mc-value" style="font-size:17px">14.269</div><div class="mc-delta dn">−53,73%</div><div class="mc-prev">anterior 30.840</div></div>
+        <div class="mc"><div class="mc-label">Interações</div><div class="mc-value" style="font-size:17px">3.400</div><div class="mc-delta dn">−75,87%</div><div class="mc-prev">anterior 14.091</div></div>
+        <div class="mc"><div class="mc-label">Curtidas</div><div class="mc-value" style="font-size:17px">1.530</div><div class="mc-delta dn">−82,68%</div><div class="mc-prev">anterior 8.833</div></div>
+        <div class="mc"><div class="mc-label">Salvamentos</div><div class="mc-value" style="font-size:17px">454</div><div class="mc-delta dn">−54,1%</div><div class="mc-prev">anterior 989</div></div>
+        <div class="mc"><div class="mc-label">Comentários</div><div class="mc-value" style="font-size:17px">122</div><div class="mc-delta dn">−57,64%</div><div class="mc-prev">anterior 288</div></div>
+        <div class="mc"><div class="mc-label">Compartilhamentos</div><div class="mc-value" style="font-size:17px">641</div><div class="mc-delta dn">−67,35%</div><div class="mc-prev">anterior 1.963</div></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="sub-label">Reels · orgânico · 17 reels · +54,55%</div>
+      <div class="g2" style="margin-top:.5rem">
+        <div class="mc"><div class="mc-label">Alcance</div><div class="mc-value" style="font-size:17px">47.306</div><div class="mc-delta dn">−62,1%</div><div class="mc-prev">anterior 124.828</div></div>
+        <div class="mc"><div class="mc-label">Interações</div><div class="mc-value" style="font-size:17px">3.232</div><div class="mc-delta dn">−20,96%</div><div class="mc-prev">anterior 4.089</div></div>
+        <div class="mc"><div class="mc-label">Curtidas</div><div class="mc-value" style="font-size:17px">1.934</div><div class="mc-delta dn">−18,91%</div><div class="mc-prev">anterior 2.385</div></div>
+        <div class="mc"><div class="mc-label">Comentários</div><div class="mc-value" style="font-size:17px">265</div><div class="mc-delta up">+30,54%</div><div class="mc-prev">anterior 203</div></div>
+        <div class="mc"><div class="mc-label">Salvamentos</div><div class="mc-value" style="font-size:17px">176</div><div class="mc-delta dn">−27,87%</div><div class="mc-prev">anterior 244</div></div>
+        <div class="mc"><div class="mc-label">Compartilhamentos</div><div class="mc-value" style="font-size:17px">402</div><div class="mc-delta dn">−33,44%</div><div class="mc-prev">anterior 604</div></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ POSTS DESTAQUE ══ -->
+<div class="section">
+  <div class="section-title">Performance orgânica · posts em destaque</div>
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th style="width:33%">Postagem</th><th>Tipo</th><th>Views</th><th>Alcance</th><th>Interações</th><th>Taxa</th><th>Likes</th><th>Coment.</th><th>Salvo</th><th>Comp.</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-size:11px;color:var(--text2)">A seleção mais proteica da We Protein está aqui 😎 Tast...</td><td><span class="tag">Reels</span></td><td>11.297</td><td>8.457</td><td>345</td><td>4,08%</td><td>245</td><td>29</td><td>27</td><td>36</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">tem dia que você quer café. tem dia que quer fruta. tem di...</td><td><span class="tag">Imagem</span></td><td>8.193</td><td>6.259</td><td>488</td><td>7,8%</td><td>171</td><td>6</td><td>145</td><td>164</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">Chocolate quente sem culpa e com muito sabor. Na @biobrazil...</td><td><span class="tag">Reels</span></td><td>7.896</td><td>5.673</td><td>199</td><td>3,51%</td><td>127</td><td>15</td><td>13</td><td>43</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">na correria do dia, entre reunião, trânsito, mensagem não...</td><td><span class="tag">Reels</span></td><td>6.793</td><td>5.614</td><td>105</td><td>1,87%</td><td>80</td><td>3</td><td>6</td><td>12</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">A contagem regressiva acabou! ✨ A WE Protein está na @bi...</td><td><span class="tag">Reels</span></td><td>8.028</td><td>5.347</td><td>290</td><td>5,42%</td><td>189</td><td>26</td><td>9</td><td>61</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ REELS DESTAQUE ══ -->
+<div class="section">
+  <div class="section-title">Reels em destaque</div>
+  <div class="card">
+    <table>
+      <thead><tr>
+        <th style="width:30%">Reel</th><th>Views</th><th>Alcance</th><th>Interações</th><th>Taxa</th><th>Likes</th><th>Coment.</th><th>Salvo</th><th>Comp.</th><th>Data</th>
+      </tr></thead>
+      <tbody>
+        <tr><td style="font-size:11px;color:var(--text2)">A seleção mais proteica da We Protein está aqui 😎 Tast...</td><td>11.297</td><td>8.457</td><td>345</td><td>4,08%</td><td>245</td><td>29</td><td>27</td><td>36</td><td style="color:var(--text2)">08/06</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">Chocolate quente sem culpa e com muito sabor. Na @biobrazil...</td><td>7.896</td><td>5.673</td><td>199</td><td>3,51%</td><td>127</td><td>15</td><td>13</td><td>43</td><td style="color:var(--text2)">10/06</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">na correria do dia, entre reunião, trânsito, mensagem não...</td><td>6.793</td><td>5.614</td><td>105</td><td>1,87%</td><td>80</td><td>3</td><td>6</td><td>12</td><td style="color:var(--text2)">24/05</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">A contagem regressiva acabou! ✨ A WE Protein está na @bi...</td><td>8.028</td><td>5.347</td><td>290</td><td>5,42%</td><td>189</td><td>26</td><td>9</td><td>61</td><td style="color:var(--text2)">10/06</td></tr>
+        <tr><td style="font-size:11px;color:var(--text2)">creamy de baunilha + cream de pistache da @bendubr = uma exp...</td><td>7.034</td><td>5.311</td><td>223</td><td>4,2%</td><td>153</td><td>10</td><td>17</td><td>40</td><td style="color:var(--text2)">31/05</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- ══ META ADS ══ -->
+<div class="section">
+  <div class="section-title">Meta Ads · CA - We Protein · performance paga</div>
+  <div class="g4" style="margin-bottom:1rem">
+    <div class="mc"><div class="mc-label">Valor investido</div><div class="mc-value">R$ 3.425,72</div><div class="mc-delta dn">+6,75%</div><div class="mc-prev">anterior R$ 3.209,12</div></div>
+    <div class="mc"><div class="mc-label">Impressões totais</div><div class="mc-value">287.479</div><div class="mc-delta dn">−14,79%</div><div class="mc-prev">anterior 337.388</div></div>
+    <div class="mc"><div class="mc-label">Alcance total</div><div class="mc-value">173.451</div><div class="mc-delta dn">−16,72%</div><div class="mc-prev">anterior 208.268</div></div>
+    <div class="mc"><div class="mc-label">Frequência</div><div class="mc-value">1,66</div><div class="mc-delta dn">+2,31%</div><div class="mc-prev">anterior 1,62</div></div>
+    <div class="mc"><div class="mc-label">CTR (link)</div><div class="mc-value">6,67%</div><div class="mc-delta up">+22,35%</div><div class="mc-prev">anterior 5,45%</div></div>
+    <div class="mc"><div class="mc-label">Total de cliques</div><div class="mc-value">20.145</div><div class="mc-delta up">+7,29%</div><div class="mc-prev">anterior 18.776</div></div>
+    <div class="mc"><div class="mc-label">Cliques no link</div><div class="mc-value">19.168</div><div class="mc-delta up">+4,25%</div><div class="mc-prev">anterior 18.387</div></div>
+    <div class="mc"><div class="mc-label">CPC médio</div><div class="mc-value">R$ 0,18</div><div class="mc-delta dn">+2,4%</div><div class="mc-prev">anterior R$ 0,17</div></div>
+    <div class="mc"><div class="mc-label">CPM médio</div><div class="mc-value">R$ 11,92</div><div class="mc-delta dn">+25,28%</div><div class="mc-prev">anterior R$ 9,51</div></div>
+  </div>
+  <div class="two-col">
+    <div class="card">
+      <div class="sub-label">Conversões e ações · totais por tipo</div>
+      <div class="action-row"><span>Engajamento com a página</span><span>52.526</span></div>
+      <div class="action-row"><span>Engajamento das postagens</span><span>52.526</span></div>
+      <div class="action-row"><span>Reprodução do vídeo (3s+)</span><span>32.187</span></div>
+      <div class="action-row"><span>Cliques nos links</span><span>19.168</span></div>
+      <div class="action-row"><span>Visualizações da página de destino (pixel)</span><span>9.584</span></div>
+      <div class="action-row"><span>Omni landing page view</span><span>9.584</span></div>
+      <div class="action-row"><span>Post interaction net</span><span>1.243</span></div>
+      <div class="action-row"><span>Post interaction gross</span><span>1.171</span></div>
+      <div class="action-row"><span>Reações às postagens</span><span>934</span></div>
+      <div class="action-row"><span>Post net like</span><span>864</span></div>
+    </div>
+    <div class="card">
+      <div class="sub-label">Faixa etária · impressões × alcance</div>
+      <div style="position:relative;width:100%;height:210px;margin-top:.5rem">
+        <canvas id="ageChart"></canvas>
+      </div>
+      <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text2)">
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:#e05a4e;display:inline-block;border-radius:2px"></span>Alcance</span>
+        <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:rgba(224,90,78,0.35);display:inline-block;border-radius:2px"></span>Impressões</span>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DIVIDER ITAIM ══ -->
+<hr class="divider"><span class="divider-label">iFood Delivery · Itaim · últimos 30 dias</span>
+
+<!-- ITAIM VENDAS -->
+<div class="section" style="margin-top:1.25rem">
+  <div class="unit-badge"><span class="unit-dot"></span>We Protein · Itaim</div>
+  <div class="section-title">Vendas · 23/05/2026 – 22/06/2026</div>
+  <div class="g4" style="margin-bottom:1rem">
+    <div class="mc"><div class="mc-label">Total de vendas</div><div class="mc-value">1.925</div><div class="mc-delta dn">−4,28%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Valor total das vendas</div><div class="mc-value">R$ 94.771,13</div><div class="mc-delta dn">−13,71%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Ticket médio</div><div class="mc-value">R$ 49,23</div><div class="mc-delta dn">−9,86%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Novos clientes</div><div class="mc-value">519</div><div class="mc-delta dn">−20,64%</div><div class="mc-prev">período anterior</div></div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="sub-label">Evolução de vendas · últimos 30 dias vs. período anterior</div>
+    <div style="position:relative;width:100%;height:170px;margin-top:.5rem">
+      <canvas id="salesItaim"></canvas>
+    </div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text2)">
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:#e05a4e;display:inline-block;border-radius:2px"></span>Últimos 30 dias</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:rgba(224,90,78,0.3);display:inline-block;border-radius:2px"></span>30 dias anteriores</span>
+    </div>
+  </div>
+</div>
+
+<!-- ITAIM PERFIL -->
+<div class="section">
+  <div class="section-title">Perfil de clientes · Itaim · 21/05/2026 vs. 21/06/2026</div>
+  <div class="g5">
+    <div class="cliente-card"><div class="cliente-num">416</div><div class="cliente-delta dn">−21,06%</div><div class="cliente-label">Clientes novos</div><div class="cliente-desc">primeiro pedido nos últimos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 527</div></div>
+    <div class="cliente-card"><div class="cliente-num">353</div><div class="cliente-delta up">+4,75%</div><div class="cliente-label">Clientes frequentes</div><div class="cliente-desc">mais de um pedido nos últimos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 337</div></div>
+    <div class="cliente-card"><div class="cliente-num">1.249</div><div class="cliente-delta dn">+22,81%</div><div class="cliente-label">Em alerta</div><div class="cliente-desc">sem pedido há pelo menos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 1.017</div></div>
+    <div class="cliente-card"><div class="cliente-num">997</div><div class="cliente-delta dn">+8,02%</div><div class="cliente-label">Sumidos</div><div class="cliente-desc">sem pedido há pelo menos 90 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 923</div></div>
+    <div class="cliente-card"><div class="cliente-num">311</div><div class="cliente-delta up">+14,34%</div><div class="cliente-label">Recuperados</div><div class="cliente-desc">pedido após 30 dias sem comprar</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 272</div></div>
+  </div>
+</div>
+
+<!-- ITAIM ITENS + HORÁRIOS -->
+<div class="two-col" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="sub-label">Itens mais vendidos · Itaim · últimos 30 dias</div>
+    <table>
+      <thead><tr><th>#</th><th>Item</th><th>Cat.</th><th>Visitas</th><th>Conv.</th><th>Vendas</th><th>Total</th></tr></thead>
+      <tbody>
+        <tr><td class="rank-num">1º</td><td style="font-weight:500">Butter Cream - Pavanelli</td><td><span class="tag">Shakes</span></td><td>1.312 <span class="conv-pct">(26%)</span></td><td>26%</td><td>336</td><td style="font-weight:600">R$ 13.368,00</td></tr>
+        <tr><td class="rank-num">2º</td><td style="font-weight:500">Supercafé Vanilla</td><td><span class="tag">Iced Coffee</span></td><td>510 <span class="conv-pct">(41%)</span></td><td>41%</td><td>210</td><td style="font-weight:600">R$ 6.613,60</td></tr>
+        <tr><td class="rank-num">3º</td><td style="font-weight:500">Shake by Esther - Cookies</td><td><span class="tag">Shakes</span></td><td>933 <span class="conv-pct">(20%)</span></td><td>20%</td><td>186</td><td style="font-weight:600">R$ 7.690,50</td></tr>
+        <tr><td class="rank-num">4º</td><td style="font-weight:500">Super We</td><td><span class="tag">Shakes</span></td><td>439 <span class="conv-pct">(36%)</span></td><td>36%</td><td>156</td><td style="font-weight:600">R$ 5.489,00</td></tr>
+        <tr><td class="rank-num">5º</td><td style="font-weight:500">Very Berry</td><td><span class="tag">Shakes</span></td><td>387 <span class="conv-pct">(34%)</span></td><td>34%</td><td>130</td><td style="font-weight:600">R$ 5.719,00</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="sub-label">Dias com mais vendas · Itaim · melhor: Terça (397)</div>
+      <div style="position:relative;width:100%;height:120px;margin-top:.5rem"><canvas id="diasItaim"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="sub-label">Horários (seg–qui) · melhor: 16h–18h (357 vendas)</div>
+      <div style="margin-top:.25rem">
+        <div class="hbar-row"><span class="hbar-label">06:00–08:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:6.7%"></div></div><span class="hbar-val">24</span></div>
+        <div class="hbar-row"><span class="hbar-label">08:00–10:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:61.6%"></div></div><span class="hbar-val">220</span></div>
+        <div class="hbar-row"><span class="hbar-label">10:00–12:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:52.7%"></div></div><span class="hbar-val">188</span></div>
+        <div class="hbar-row"><span class="hbar-label">12:00–14:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:49.3%"></div></div><span class="hbar-val">176</span></div>
+        <div class="hbar-row"><span class="hbar-label">14:00–16:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:81.2%"></div></div><span class="hbar-val">290</span></div>
+        <div class="hbar-row"><span class="hbar-label" style="font-weight:600;color:var(--text)">16:00–18:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:100%"></div></div><span class="hbar-val">357</span></div>
+        <div class="hbar-row"><span class="hbar-label">18:00–20:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:31.1%"></div></div><span class="hbar-val">111</span></div>
+        <div class="hbar-row"><span class="hbar-label">20:00–22:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:15.7%"></div></div><span class="hbar-val">56</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ITAIM PAGAMENTOS -->
+<div class="section">
+  <div class="section-title">Formas de pagamento · Itaim</div>
+  <div class="card">
+    <div class="pmt-row"><span class="pmt-label">Crédito</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:100%"></div></div><span class="pmt-val">790 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Carteira digital</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:81.8%"></div></div><span class="pmt-val">646 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Pix</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:30.9%"></div></div><span class="pmt-val">244 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Vale Refeição</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:12.8%"></div></div><span class="pmt-val">101 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Outros</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:11.8%"></div></div><span class="pmt-val">93 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Débito</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:7.3%"></div></div><span class="pmt-val">58 vendas</span></div>
+  </div>
+</div>
+
+<!-- ══ DIVIDER PAULISTA ══ -->
+<hr class="divider"><span class="divider-label">iFood Delivery · Paulista · últimos 30 dias</span>
+
+<!-- PAULISTA VENDAS -->
+<div class="section" style="margin-top:1.25rem">
+  <div class="unit-badge"><span class="unit-dot"></span>We Protein · Paulista</div>
+  <div class="section-title">Vendas · 23/05/2026 – 22/06/2026</div>
+  <div class="g4" style="margin-bottom:1rem">
+    <div class="mc"><div class="mc-label">Total de vendas</div><div class="mc-value">1.121</div><div class="mc-delta dn">−6,82%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Valor total das vendas</div><div class="mc-value">R$ 55.529,08</div><div class="mc-delta dn">−18,58%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Ticket médio</div><div class="mc-value">R$ 49,54</div><div class="mc-delta dn">−12,63%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Novos clientes</div><div class="mc-value">395</div><div class="mc-delta dn">−11,04%</div><div class="mc-prev">período anterior</div></div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="sub-label">Evolução de vendas · últimos 30 dias vs. período anterior</div>
+    <div style="position:relative;width:100%;height:170px;margin-top:.5rem"><canvas id="salesPaulista"></canvas></div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text2)">
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:#e05a4e;display:inline-block;border-radius:2px"></span>Últimos 30 dias</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:rgba(224,90,78,0.3);display:inline-block;border-radius:2px"></span>30 dias anteriores</span>
+    </div>
+  </div>
+</div>
+
+<!-- PAULISTA PERFIL -->
+<div class="section">
+  <div class="section-title">Perfil de clientes · Paulista · 21/05/2026 vs. 21/06/2026</div>
+  <div class="g5">
+    <div class="cliente-card"><div class="cliente-num">335</div><div class="cliente-delta dn">−8,72%</div><div class="cliente-label">Clientes novos</div><div class="cliente-desc">primeiro pedido nos últimos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 367</div></div>
+    <div class="cliente-card"><div class="cliente-num">189</div><div class="cliente-delta" style="color:var(--text2)">0%</div><div class="cliente-label">Clientes frequentes</div><div class="cliente-desc">mais de um pedido nos últimos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 189</div></div>
+    <div class="cliente-card"><div class="cliente-num">866</div><div class="cliente-delta dn">+26,61%</div><div class="cliente-label">Em alerta</div><div class="cliente-desc">sem pedido há pelo menos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 684</div></div>
+    <div class="cliente-card"><div class="cliente-num">678</div><div class="cliente-delta dn">+4,15%</div><div class="cliente-label">Sumidos</div><div class="cliente-desc">sem pedido há pelo menos 90 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 651</div></div>
+    <div class="cliente-card"><div class="cliente-num">163</div><div class="cliente-delta up">+3,82%</div><div class="cliente-label">Recuperados</div><div class="cliente-desc">pedido após 30 dias sem comprar</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 157</div></div>
+  </div>
+</div>
+
+<!-- PAULISTA ITENS + HORÁRIOS -->
+<div class="two-col" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="sub-label">Itens mais vendidos · Paulista · últimos 30 dias</div>
+    <table>
+      <thead><tr><th>#</th><th>Item</th><th>Cat.</th><th>Visitas</th><th>Conv.</th><th>Vendas</th><th>Total</th></tr></thead>
+      <tbody>
+        <tr><td class="rank-num">1º</td><td style="font-weight:500">Butter Cream - Pavanelli</td><td><span class="tag">Collab</span></td><td>894 <span class="conv-pct">(21%)</span></td><td>21%</td><td>187</td><td style="font-weight:600">R$ 7.164,00</td></tr>
+        <tr><td class="rank-num">2º</td><td style="font-weight:500">Para nós</td><td><span class="tag">Combos</span></td><td>457 <span class="conv-pct">(21%)</span></td><td>21%</td><td>98</td><td style="font-weight:600">R$ 5.660,50</td></tr>
+        <tr><td class="rank-num">3º</td><td style="font-weight:500">Supercafé Vanilla</td><td><span class="tag">Iced Coffee</span></td><td>303 <span class="conv-pct">(31%)</span></td><td>31%</td><td>95</td><td style="font-weight:600">R$ 2.724,40</td></tr>
+        <tr><td class="rank-num">4º</td><td style="font-weight:500">Pink Me Up</td><td><span class="tag">Shakes</span></td><td>646 <span class="conv-pct">(13%)</span></td><td>13%</td><td>83</td><td style="font-weight:600">R$ 3.142,50</td></tr>
+        <tr><td class="rank-num">5º</td><td style="font-weight:500">Very Berry</td><td><span class="tag">Shakes</span></td><td>225 <span class="conv-pct">(36%)</span></td><td>36%</td><td>81</td><td style="font-weight:600">R$ 3.259,50</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="sub-label">Dias com mais vendas · Paulista · melhor: Quarta (208)</div>
+      <div style="position:relative;width:100%;height:120px;margin-top:.5rem"><canvas id="diasPaulista"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="sub-label">Horários (seg–qui) · melhor: 16h–18h (184 vendas)</div>
+      <div style="margin-top:.25rem">
+        <div class="hbar-row"><span class="hbar-label">06:00–08:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:3.8%"></div></div><span class="hbar-val">7</span></div>
+        <div class="hbar-row"><span class="hbar-label">08:00–10:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:44%"></div></div><span class="hbar-val">81</span></div>
+        <div class="hbar-row"><span class="hbar-label">10:00–12:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:48.4%"></div></div><span class="hbar-val">89</span></div>
+        <div class="hbar-row"><span class="hbar-label">12:00–14:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:64.1%"></div></div><span class="hbar-val">118</span></div>
+        <div class="hbar-row"><span class="hbar-label">14:00–16:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:92.4%"></div></div><span class="hbar-val">170</span></div>
+        <div class="hbar-row"><span class="hbar-label" style="font-weight:600;color:var(--text)">16:00–18:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:100%"></div></div><span class="hbar-val">184</span></div>
+        <div class="hbar-row"><span class="hbar-label">18:00–20:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:36.4%"></div></div><span class="hbar-val">67</span></div>
+        <div class="hbar-row"><span class="hbar-label">20:00–22:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:20.1%"></div></div><span class="hbar-val">37</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAULISTA PAGAMENTOS -->
+<div class="section">
+  <div class="section-title">Formas de pagamento · Paulista</div>
+  <div class="card">
+    <div class="pmt-row"><span class="pmt-label">Crédito</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:100%"></div></div><span class="pmt-val">422 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Carteira digital</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:59.9%"></div></div><span class="pmt-val">253 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Pix</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:49%"></div></div><span class="pmt-val">207 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Vale Refeição</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:26.3%"></div></div><span class="pmt-val">111 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Outros</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:24.2%"></div></div><span class="pmt-val">102 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Débito</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:7.1%"></div></div><span class="pmt-val">30 vendas</span></div>
+  </div>
+</div>
+
+<!-- ══ DIVIDER MORUMBI ══ -->
+<hr class="divider"><span class="divider-label">iFood Delivery · Morumbi Estaiada · últimos 30 dias</span>
+
+<!-- MORUMBI VENDAS -->
+<div class="section" style="margin-top:1.25rem">
+  <div class="unit-badge"><span class="unit-dot"></span>We Protein · Morumbi Estaiada</div>
+  <div class="section-title">Vendas · 23/05/2026 – 22/06/2026</div>
+  <div class="g4" style="margin-bottom:1rem">
+    <div class="mc"><div class="mc-label">Total de vendas</div><div class="mc-value">335</div><div class="mc-delta dn">−12,07%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Valor total das vendas</div><div class="mc-value">R$ 21.306,28</div><div class="mc-delta dn">−4,94%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Ticket médio</div><div class="mc-value">R$ 63,60</div><div class="mc-delta up">+8,12%</div><div class="mc-prev">período anterior</div></div>
+    <div class="mc"><div class="mc-label">Novos clientes</div><div class="mc-value">151</div><div class="mc-delta dn">−25,62%</div><div class="mc-prev">período anterior</div></div>
+  </div>
+  <div class="card" style="margin-bottom:1rem">
+    <div class="sub-label">Evolução de vendas · últimos 30 dias vs. período anterior</div>
+    <div style="position:relative;width:100%;height:170px;margin-top:.5rem"><canvas id="salesMorumbi"></canvas></div>
+    <div style="display:flex;gap:16px;margin-top:10px;font-size:11px;color:var(--text2)">
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:#e05a4e;display:inline-block;border-radius:2px"></span>Últimos 30 dias</span>
+      <span style="display:flex;align-items:center;gap:5px"><span style="width:10px;height:3px;background:rgba(224,90,78,0.3);display:inline-block;border-radius:2px"></span>30 dias anteriores</span>
+    </div>
+  </div>
+</div>
+
+<!-- MORUMBI PERFIL -->
+<div class="section">
+  <div class="section-title">Perfil de clientes · Morumbi · 21/05/2026 vs. 21/06/2026</div>
+  <div class="g5">
+    <div class="cliente-card"><div class="cliente-num">127</div><div class="cliente-delta dn">−25,29%</div><div class="cliente-label">Clientes novos</div><div class="cliente-desc">primeiro pedido nos últimos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 170</div></div>
+    <div class="cliente-card"><div class="cliente-num">55</div><div class="cliente-delta dn">−12,7%</div><div class="cliente-label">Clientes frequentes</div><div class="cliente-desc">mais de um pedido nos últimos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 63</div></div>
+    <div class="cliente-card"><div class="cliente-num">352</div><div class="cliente-delta dn">+47,9%</div><div class="cliente-label">Em alerta</div><div class="cliente-desc">sem pedido há pelo menos 30 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 238</div></div>
+    <div class="cliente-card"><div class="cliente-num">171</div><div class="cliente-delta dn">+46,15%</div><div class="cliente-label">Sumidos</div><div class="cliente-desc">sem pedido há pelo menos 90 dias</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 117</div></div>
+    <div class="cliente-card"><div class="cliente-num">54</div><div class="cliente-delta up">+42,11%</div><div class="cliente-label">Recuperados</div><div class="cliente-desc">pedido após 30 dias sem comprar</div><div style="font-size:10px;color:var(--text3);margin-top:4px">anterior 38</div></div>
+  </div>
+</div>
+
+<!-- MORUMBI ITENS + HORÁRIOS -->
+<div class="two-col" style="margin-bottom:1.5rem">
+  <div class="card">
+    <div class="sub-label">Itens mais vendidos · Morumbi · últimos 30 dias</div>
+    <table>
+      <thead><tr><th>#</th><th>Item</th><th>Cat.</th><th>Visitas</th><th>Conv.</th><th>Vendas</th><th>Total</th></tr></thead>
+      <tbody>
+        <tr><td class="rank-num">1º</td><td style="font-weight:500">Butter Cream - Pavanelli</td><td><span class="tag">Collab</span></td><td>303 <span class="conv-pct">(27%)</span></td><td>27%</td><td>83</td><td style="font-weight:600">R$ 3.497,00</td></tr>
+        <tr><td class="rank-num">2º</td><td style="font-weight:500">Shake by Esther - Cookies</td><td><span class="tag">Shakes</span></td><td>185 <span class="conv-pct">(25%)</span></td><td>25%</td><td>46</td><td style="font-weight:600">R$ 2.038,50</td></tr>
+        <tr><td class="rank-num">3º</td><td style="font-weight:500">Pink Me Up</td><td><span class="tag">Shakes</span></td><td>159 <span class="conv-pct">(25%)</span></td><td>25%</td><td>40</td><td style="font-weight:600">R$ 1.663,00</td></tr>
+        <tr><td class="rank-num">4º</td><td style="font-weight:500">Supercafé Vanilla</td><td><span class="tag">Iced Coffee</span></td><td>67 <span class="conv-pct">(49%)</span></td><td>49%</td><td>33</td><td style="font-weight:600">R$ 1.057,90</td></tr>
+        <tr><td class="rank-num">5º</td><td style="font-weight:500">We s2 Banoffee</td><td><span class="tag">Shakes</span></td><td>79 <span class="conv-pct">(37%)</span></td><td>37%</td><td>29</td><td style="font-weight:600">R$ 1.203,50</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div>
+    <div class="card" style="margin-bottom:1rem">
+      <div class="sub-label">Dias com mais vendas · Morumbi · melhor: Terça (62)</div>
+      <div style="position:relative;width:100%;height:120px;margin-top:.5rem"><canvas id="diasMorumbi"></canvas></div>
+    </div>
+    <div class="card">
+      <div class="sub-label">Horários (seg–qui) · melhor: 16h–18h (59 vendas)</div>
+      <div style="margin-top:.25rem">
+        <div class="hbar-row"><span class="hbar-label">06:00–08:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:10.2%"></div></div><span class="hbar-val">6</span></div>
+        <div class="hbar-row"><span class="hbar-label">08:00–10:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:25.4%"></div></div><span class="hbar-val">15</span></div>
+        <div class="hbar-row"><span class="hbar-label">10:00–12:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:20.3%"></div></div><span class="hbar-val">12</span></div>
+        <div class="hbar-row"><span class="hbar-label">12:00–14:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:37.3%"></div></div><span class="hbar-val">22</span></div>
+        <div class="hbar-row"><span class="hbar-label">14:00–16:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:78%"></div></div><span class="hbar-val">46</span></div>
+        <div class="hbar-row"><span class="hbar-label" style="font-weight:600;color:var(--text)">16:00–18:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:100%"></div></div><span class="hbar-val">59</span></div>
+        <div class="hbar-row"><span class="hbar-label">18:00–20:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:50.8%"></div></div><span class="hbar-val">30</span></div>
+        <div class="hbar-row"><span class="hbar-label">20:00–22:00</span><div class="bar-h-track"><div class="bar-h-fill" style="width:20.3%"></div></div><span class="hbar-val">12</span></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MORUMBI PAGAMENTOS -->
+<div class="section">
+  <div class="section-title">Formas de pagamento · Morumbi Estaiada</div>
+  <div class="card">
+    <div class="pmt-row"><span class="pmt-label">Crédito</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:100%"></div></div><span class="pmt-val">150 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Carteira digital</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:64%"></div></div><span class="pmt-val">96 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Pix</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:42.7%"></div></div><span class="pmt-val">64 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Vale Refeição</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:6%"></div></div><span class="pmt-val">9 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Débito</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:5.3%"></div></div><span class="pmt-val">8 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Outros</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:5.3%"></div></div><span class="pmt-val">8 vendas</span></div>
+    <div class="pmt-row"><span class="pmt-label">Dinheiro</span><div class="pmt-bar-track"><div class="pmt-bar-fill" style="width:0.7%"></div></div><span class="pmt-val">1 venda</span></div>
+  </div>
+</div>
+
+</div><!-- /dash -->
+
+<script>
+const G = '#e05a4e', GL = 'rgba(224,90,78,0.25)', GD = 'rgba(224,90,78,0.07)';
+const TL = '#aaaaaa', TG = 'rgba(0,0,0,0.05)';
+
+function lineChart(id, labels, d1, d2) {
+  new Chart(document.getElementById(id), {
+    type:'line',
+    data:{ labels,
+      datasets:[
+        {data:d1,borderColor:G,backgroundColor:GD,borderWidth:2,pointRadius:0,tension:.4,fill:true},
+        {data:d2,borderColor:GL,backgroundColor:'transparent',borderWidth:1.5,pointRadius:0,tension:.4,borderDash:[4,3]}
+      ]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:TL,font:{size:10}},grid:{display:false},border:{display:false}},
+        y:{ticks:{color:TL,font:{size:10}},grid:{color:TG},border:{display:false}}
+      }
+    }
+  });
+}
+
+function barChart(id, labels, data, highlight) {
+  new Chart(document.getElementById(id), {
+    type:'bar',
+    data:{ labels,
+      datasets:[{
+        data,
+        backgroundColor: data.map((_,i)=> i===highlight ? G : GL),
+        borderRadius:5, borderSkipped:false
+      }]
+    },
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:TL,font:{size:10}},grid:{display:false},border:{display:false}},
+        y:{ticks:{color:TL,font:{size:10}},grid:{color:TG},border:{display:false}}
+      }
+    }
+  });
+}
+
+const DAYS = ['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+const DATES = ['23/05','25/05','27/05','29/05','31/05','02/06','04/06','06/06','08/06','10/06','12/06','14/06','16/06','18/06','20/06'];
+
+// Meta Ads faixa etária
+new Chart(document.getElementById('ageChart'), {
+  type:'bar',
+  data:{ labels:['18-24','25-34','35-44','45-54','55-64','65+'],
+    datasets:[
+      {label:'Alcance',data:[22000,68000,52000,20000,8000,3000],backgroundColor:G,borderRadius:4},
+      {label:'Impressões',data:[32000,110000,85000,38000,14000,8000],backgroundColor:GL,borderRadius:4}
+    ]
+  },
+  options:{responsive:true,maintainAspectRatio:false,
+    plugins:{legend:{display:false}},
+    scales:{
+      x:{ticks:{color:TL,font:{size:10}},grid:{display:false},border:{display:false}},
+      y:{ticks:{color:TL,font:{size:10},callback:v=>v>=1000?(v/1000)+'k':v},grid:{color:TG},border:{display:false}}
+    }
+  }
+});
+
+// Linha vendas
+lineChart('salesItaim', DATES, [95,88,102,97,105,98,101,110,108,112,115,118,105,85,62], [88,92,98,100,103,99,104,108,110,112,113,110,100,95,88]);
+lineChart('salesPaulista', DATES, [58,55,60,56,58,52,54,60,58,62,64,66,58,40,32], [52,55,58,60,61,58,62,64,65,66,67,64,58,56,52]);
+lineChart('salesMorumbi', DATES, [16,14,15,14,15,13,14,16,15,16,17,16,14,10,6], [18,17,18,18,19,17,18,19,19,18,18,17,16,16,15]);
+
+// Dias
+barChart('diasItaim', DAYS, [359,397,362,304,268,127,108], 1);
+barChart('diasPaulista', DAYS, [176,179,208,190,153,116,99], 2);
+barChart('diasMorumbi', DAYS, [37,62,49,54,40,41,52], 1);
+</script>
+</body>
+</html>
